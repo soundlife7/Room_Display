@@ -101,8 +101,27 @@
 
   body{
     display:flex;
-    padding: 4vh 4vw;
-    gap: 4vw;
+    flex-direction:column;
+    padding: 3vh 4vw;
+    gap: 2.5vh;
+  }
+
+  /* ---------- MASTHEAD: date + full-width room name ---------- */
+  .masthead{
+    flex:none;
+    min-width:0;
+  }
+  .room-name-wrap{
+    width:100%;
+    overflow:hidden;
+  }
+
+  /* ---------- CONTENT: status (left) + upcoming (right) ---------- */
+  .content{
+    flex:1 1 auto;
+    min-height:0;
+    display:flex;
+    gap:4vw;
   }
 
   /* faint room texture: warm vignette, evokes wood-panelled hall light */
@@ -134,17 +153,18 @@
   }
 
   .room-name{
+    display:inline-block;
+    white-space:nowrap;
     font-family:var(--font-main);
     font-weight:600;
-    font-size:clamp(3.1rem, 8.5vw, 6.8rem);
+    font-size:8vw; /* starting size; JS fits it to the exact width */
     line-height:1.05;
     color:var(--cream);
-    margin-top:0.4em;
-    word-break:break-word;
+    margin-top:0.1em;
   }
 
   .status-block{
-    margin-top:6vh;
+    margin-top:0;
   }
 
   .status-row{
@@ -195,6 +215,8 @@
     padding-left: calc(1.1rem + 0.9rem);
   }
   .status-detail strong{ color:var(--cream); font-weight:600; }
+
+  .foot{ flex:none; }
 
   .clock{
     font-family:var(--font-main);
@@ -318,36 +340,41 @@
   }
 
   @media (max-aspect-ratio: 4/5){
-    body{ flex-direction:column; }
+    .content{ flex-direction:column; gap:3vh; }
     .left{ flex:none; }
-    .status-block{ margin-top:3vh; }
-    .right{ margin-top:3vh; }
   }
 </style>
 </head>
 <body>
 
-  <div class="left">
-    <div>
-      <div class="eyebrow" id="today-label">—</div>
+  <header class="masthead">
+    <div class="eyebrow" id="today-label">—</div>
+    <div class="room-name-wrap">
       <div class="room-name" id="room-name">Loading…</div>
     </div>
+  </header>
 
-    <div class="status-block">
-      <div class="status-row">
-        <div class="status-dot available" id="status-dot"></div>
-        <div class="status-word available" id="status-word">Checking…</div>
+  <div class="content">
+    <div class="left">
+      <div class="status-block">
+        <div class="status-row">
+          <div class="status-dot available" id="status-dot"></div>
+          <div class="status-word available" id="status-word">Checking…</div>
+        </div>
+        <div class="status-detail" id="status-detail"></div>
       </div>
-      <div class="status-detail" id="status-detail"></div>
-      <div class="clock" id="clock" style="margin-top:2.2rem;"></div>
-      <div class="sync-note" id="sync-note"></div>
-    </div>
-  </div>
 
-  <div class="right">
-    <div class="right-head">Upcoming</div>
-    <div class="agenda-wrap">
-      <div class="agenda-list" id="agenda-list"></div>
+      <div class="foot">
+        <div class="clock" id="clock"></div>
+        <div class="sync-note" id="sync-note"></div>
+      </div>
+    </div>
+
+    <div class="right">
+      <div class="right-head">Upcoming</div>
+      <div class="agenda-wrap">
+        <div class="agenda-list" id="agenda-list"></div>
+      </div>
     </div>
   </div>
 
@@ -372,6 +399,24 @@
     return;
   }
   roomNameEl.textContent = room.name;
+
+  // Scale the room name so the whole label fits on ONE line at the
+  // largest size the screen width allows (works for any name, incl.
+  // the 15-character "Conference Room"). Capped by screen height so
+  // short names like "Kitchen" don't become absurdly tall.
+  function fitRoomName(){
+    const wrap = roomNameEl.parentElement;
+    roomNameEl.style.fontSize = '100px';
+    const natural = roomNameEl.getBoundingClientRect().width;
+    if(!natural) return;
+    let size = 100 * (wrap.clientWidth / natural) * 0.98; // 2% safety margin
+    size = Math.min(size, window.innerHeight * 0.26);
+    roomNameEl.style.fontSize = Math.floor(size) + 'px';
+  }
+  fitRoomName();
+  if(document.fonts && document.fonts.ready){ document.fonts.ready.then(fitRoomName); }
+  window.addEventListener('resize', fitRoomName);
+  window.addEventListener('load', fitRoomName);
 
   function toHttps(url){
     return url.replace(/^webcal:\/\//i, 'https://');
